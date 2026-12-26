@@ -17,17 +17,28 @@
     :root { color-scheme: light; font-family: system-ui, Segoe UI, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; background: #f1eee7; color: #20231f; display: grid; place-items: center; padding: 24px; }
-    main { width: min(100%, 1120px); display: grid; grid-template-columns: 205px minmax(300px, 1fr) 205px; gap: 22px; align-items: center; }
+    main { width: min(100%, 1280px); display: grid; grid-template-columns: 205px minmax(360px, 1fr) 205px; gap: 22px; align-items: center; }
     h1 { font-size: clamp(1.8rem, 5vw, 2.7rem); margin: 0 0 8px; letter-spacing: -.04em; }
     p { line-height: 1.55; color: #555b54; }
-    .board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); aspect-ratio: 1 / 1; border: 8px solid #333c35; border-radius: 8px; overflow: hidden; box-shadow: 0 16px 36px #17201622; }
+    .board-shell { display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 7px; align-items: stretch; }
+    .material-meter { min-height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #344d3a; border-radius: 7px; background: #344d3a; }
+    .material-segment { display: grid; place-items: center; min-height: 20px; font-size: .72rem; font-weight: 800; transition: flex .25s ease; }
+    .material-segment.black { background: #252a26; color: #fffdf4; }
+    .material-segment.white { background: #fffdf4; color: #252a26; }
+    .board-coordinates { display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 22px; gap: 2px 5px; min-width: 0; }
+    .board { width: 100%; max-width: 680px; margin-inline: auto; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); aspect-ratio: 1 / 1; border: 8px solid #333c35; border-radius: 8px; overflow: hidden; box-shadow: 0 16px 36px #17201622; }
+    .coordinate-labels { display: grid; color: #4f5c50; font-size: clamp(.65rem, 1.6vw, .85rem); font-weight: 750; user-select: none; }
+    .rank-labels { grid-template-rows: repeat(8, 1fr); align-items: center; justify-items: center; }
+    .file-labels { grid-template-columns: repeat(8, 1fr); align-items: center; justify-items: center; }
     .square { border: 0; padding: 0; aspect-ratio: 1 / 1; display: grid; place-items: center; font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", serif; font-size: clamp(1.5rem, 6vw, 3.5rem); cursor: pointer; position: relative; }
     .light { background: #eee5d2; } .dark { background: #789276; }
     .square.selected { box-shadow: inset 0 0 0 5px #e8c547; z-index: 1; }
+    .square.in-check { background: #d84b47 !important; box-shadow: inset 0 0 0 4px #8d171c; }
+    .square.last-move { background-image: linear-gradient(#e8c54744,#e8c54744); }
     .square.can-move::after { content: ""; width: 25%; aspect-ratio: 1; border-radius: 50%; background: #203f2f88; position: absolute; }
     .square.can-capture::after { content: ""; position: absolute; inset: 4px; border: 5px solid #a43d3588; border-radius: 50%; }
     .square:focus-visible { outline: 3px solid #cb4a37; outline-offset: -3px; z-index: 2; }
-    .piece-white { color: #fffdf4; text-shadow: 0 2px 2px #25251f, 0 0 2px #25251f; }
+    .piece-white { color: #fffdf4; -webkit-text-stroke: .55px #252a26; text-shadow: 0 2px 2px #25251f, 0 0 2px #25251f; }
     .piece-black { color: #252a26; text-shadow: 0 1px 1px #ffffff88; }
     .panel { background: #fffdf9; border: 1px solid #e1ddd3; border-radius: 14px; padding: 22px; box-shadow: 0 8px 24px #1720160d; }
     .bot-list { display: grid; gap: 10px; }
@@ -47,6 +58,19 @@
     button.side { flex: 1; border: 1px solid #c8cec5; border-radius: 8px; padding: 9px 6px; background: #f5f4ef; color: #344d3a; font: inherit; font-weight: 650; cursor: pointer; }
     button.side.active { background: #344d3a; color: white; border-color: #344d3a; }
     .hint { font-size: .92rem; border-top: 1px solid #e7e3da; padding-top: 14px; margin-top: 18px; }
+    .move-list { margin: 10px 0 0 32px; padding: 10px; max-height: 120px; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; background: #fffdf9; border: 1px solid #e1ddd3; border-radius: 9px; font-variant-numeric: tabular-nums; }
+    .move-pair { display: flex; gap: 8px; align-items: baseline; font-size: .86rem; }
+    .move-number { color: #879083; min-width: 1.6em; }
+    .move-white { font-weight: 700; }.move-black { color: #596257; }
+    .result-overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: #17201699; }
+    .result-overlay[hidden] { display: none; }
+    .result-card { width: min(100%, 430px); padding: 24px; border-radius: 16px; background: #fffdf9; box-shadow: 0 20px 65px #0005; text-align: center; }
+    .result-card h2 { margin: 0 0 8px; color: #263b2c; }
+    .result-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+    .analysis-list { margin: 16px 0; max-height: 45vh; overflow: auto; text-align: left; display: grid; gap: 6px; }
+    .analysis-row { display: grid; grid-template-columns: 42px 60px 1fr; gap: 8px; align-items: center; padding: 7px 9px; background: #f4f2ec; border-radius: 7px; }
+    .analysis-mark { font-weight: 850; color: #a14436; }.analysis-grade { font-size: .84rem; color: #5e665d; }
+    .analysis-summary { color: #596257; font-size: .9rem; }
     .level { margin: 20px 0 8px; }
     .level-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-weight: 700; }
     #ratingValue { color: #314b38; font-variant-numeric: tabular-nums; }
@@ -55,8 +79,8 @@
     .scale-mark { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; color: #a14436; font-weight: 700; }
     .scale-mark::before { content: ""; display: block; height: 7px; width: 2px; background: #a14436; margin: 0 auto 2px; }
     .scale-end { position: absolute; top: 19px; }.scale-end.start { left: 0; }.scale-end.end { right: 0; }
-    @media (max-width: 850px) { main { grid-template-columns: 1fr 1fr; max-width: 760px; gap: 16px; } .play-area { grid-column: 1 / -1; grid-row: 1; } .bot-list { grid-template-columns: 1fr; } }
-    @media (max-width: 560px) { main { grid-template-columns: 1fr; max-width: 500px; } .play-area { grid-column: auto; grid-row: auto; } .bot-list { grid-template-columns: repeat(3, 1fr); } .bot-card { display: block; padding: 7px; } .bot-card img { width: 100%; height: 75px; } .panel { padding: 18px; } }
+    @media (max-width: 850px) { main { grid-template-columns: 1fr 1fr; max-width: 900px; gap: 16px; } .play-area { grid-column: 1 / -1; grid-row: 1; } .bot-list { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { body { padding: 12px; } main { grid-template-columns: 1fr; max-width: 500px; } .play-area { grid-column: auto; grid-row: auto; } .bot-list { grid-template-columns: repeat(3, 1fr); } .bot-card { display: block; padding: 7px; } .bot-card img { width: 100%; height: 75px; } .panel { padding: 18px; } .board-shell { grid-template-columns: 21px minmax(0,1fr); gap: 4px; } .board-coordinates { grid-template-columns: 15px minmax(0,1fr); gap: 1px 3px; } .board { border-width: 6px; } .move-list { margin-left: 25px; } }
   </style>
 </head>
 <body>
@@ -71,7 +95,19 @@
     </section>
     <section class="play-area" aria-label="Satranç tahtası">
       <div class="opponent" id="opponent"></div>
-      <div class="board" id="board"></div>
+      <div class="board-shell">
+        <div class="material-meter" id="materialMeter" role="img" aria-label="Taş üstünlüğü">
+          <div class="material-segment black" id="blackMaterial" aria-label="Siyah taş puanı">39</div>
+          <div class="material-segment white" id="whiteMaterial" aria-label="Beyaz taş puanı">39</div>
+        </div>
+        <div class="board-coordinates">
+          <div class="coordinate-labels rank-labels" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+          <div class="board" id="board" aria-label="Satranç tahtası"></div>
+          <span aria-hidden="true"></span>
+          <div class="coordinate-labels file-labels" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+        </div>
+      </div>
+      <div class="move-list" id="moveList" aria-label="Hamle notasyonu"></div>
     </section>
     <section class="panel">
       <h1>BaldiChess</h1>
@@ -84,13 +120,19 @@
       </div>
       <div id="status" role="status" aria-live="polite"></div>
       <button class="action" id="reset">Yeniden başla</button>
-      <p class="hint">Siyah taşlarla yapılan her hamlede kısa bir tık sesi çıkar.</p>
+      <p class="hint">Beyaz hamlede kısa bir zil sesi, siyah hamlede “Miguel” sesi duyulur.</p>
       <p class="hint">Botların Elo değerleri yaklaşık seviyelerdir; Chess.com botlarıyla birebir aynı güçte olmayabilir. Daha düşük puanlı botlar daha sık hata yapar.</p>
     </section>
   </main>
+  <div class="result-overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+    <section class="result-card"><h2 id="resultTitle">Maç bitti</h2><p id="resultText"></p><div class="result-buttons"><button class="action" id="playAgain">Tekrar oyna</button><button class="action" id="showAnalysis">Maç analizi</button></div></section>
+  </div>
+  <div class="result-overlay" id="analysisOverlay" role="dialog" aria-modal="true" aria-labelledby="analysisTitle" hidden>
+    <section class="result-card"><h2 id="analysisTitle">Maç analizi</h2><p class="analysis-summary" id="analysisSummary">Motor hamleleri inceliyor…</p><div class="analysis-list" id="analysisList"></div><div class="result-buttons"><button class="action" id="backToResult">Sonuca dön</button><button class="action" id="analysisAgain">Tekrar oyna</button></div></section>
+  </div>
   <script>
     const pieceSymbols = {
-      wr: "♖", wn: "♘", wb: "♗", wq: "♕", wk: "♔", wp: "♙",
+      wr: "♜", wn: "♞", wb: "♝", wq: "♛", wk: "♚", wp: "♟",
       br: "♜", bn: "♞", bb: "♝", bq: "♛", bk: "♚", bp: "♟"
     };
     const backRank = ["r", "n", "b", "q", "k", "b", "n", "r"];
@@ -106,8 +148,11 @@
     let robotThinking = false;
     let selectedBot = bots.baldi;
     let moveHistory = [];
+    let moveRecords = [];
     let engine = null;
     let engineReady = false;
+    let analysisWorker = null;
+    let analysisState = null;
 
     function newGame() {
       const board = Array.from({ length: 8 }, () => Array(8).fill(null));
@@ -116,7 +161,11 @@
         board[6][col] = "wp"; board[7][col] = "w" + backRank[col];
       }
       game = { board, turn: "w", castling: { wK: true, wQ: true, bK: true, bQ: true }, enPassant: null };
-      selected = null; selectedMoves = []; robotThinking = false; moveHistory = []; draw();
+      selected = null; selectedMoves = []; robotThinking = false; moveHistory = []; moveRecords = [];
+      if (analysisWorker) { analysisWorker.terminate(); analysisWorker = null; analysisState = null; }
+      document.querySelector("#resultOverlay").hidden = true;
+      document.querySelector("#analysisOverlay").hidden = true;
+      draw();
       if (game.turn !== playerColor) window.setTimeout(robotMove, 350);
     }
 
@@ -236,12 +285,43 @@
       return `${game.turn === playerColor ? "Sen" : selectedBot.name} (${side}) oynuyor${check ? " — şah çekildi!" : ""}${selected ? " — hedef kareyi seç" : "."}`;
     }
 
+    function materialValue(type) { return ({ p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 })[type] || 0; }
+
+    function updateMaterialBar() {
+      let white = 0, black = 0;
+      for (const row of game.board) for (const piece of row) if (piece) {
+        if (piece[0] === "w") white += materialValue(piece[1]); else black += materialValue(piece[1]);
+      }
+      const total = Math.max(1, white + black), whiteBar = document.querySelector("#whiteMaterial"), blackBar = document.querySelector("#blackMaterial");
+      whiteBar.style.flex = String(white / total); blackBar.style.flex = String(black / total);
+      whiteBar.textContent = String(white); blackBar.textContent = String(black);
+      whiteBar.setAttribute("aria-label", "Beyaz taş puanı " + white); blackBar.setAttribute("aria-label", "Siyah taş puanı " + black);
+    }
+
+    function updateMoveList() {
+      const list = document.querySelector("#moveList"); list.replaceChildren();
+      for (let i=0;i<moveHistory.length;i+=2) {
+        const pair = document.createElement("div"), number = document.createElement("span"), white = document.createElement("span");
+        pair.className = "move-pair"; number.className = "move-number"; white.className = "move-white";
+        number.textContent = (Math.floor(i/2)+1) + "."; white.textContent = moveHistory[i].slice(0,2) + "–" + moveHistory[i].slice(2,4);
+        pair.append(number,white);
+        if (moveHistory[i+1]) { const black = document.createElement("span"); black.className = "move-black"; black.textContent = moveHistory[i+1].slice(0,2) + "–" + moveHistory[i+1].slice(2,4); pair.append(black); }
+        list.append(pair);
+      }
+      if (!moveHistory.length) { const empty = document.createElement("span"); empty.className = "analysis-summary"; empty.textContent = "Hamleler burada görünecek (e2–e4 gibi)."; list.append(empty); }
+    }
+
     function draw() {
       const root = document.querySelector("#board"); root.replaceChildren();
+      const check = kingInCheck(game.board,game.turn), lastMove = moveHistory[moveHistory.length-1] || "";
+      const checkedKing = check ? game.board.flatMap((line,row)=>line.map((piece,col)=>piece===game.turn+"k" ? {row,col} : null)).flat().find(Boolean) : null;
       for (let row=0;row<8;row++) for(let col=0;col<8;col++) {
         const square = document.createElement("button"), piece = game.board[row][col];
-        square.className = `square ${(row+col)%2 ? "dark" : "light"}`;
-        square.setAttribute("aria-label", `${String.fromCharCode(97+col)}${8-row}${piece ? ", taş var" : ""}`);
+        square.className = "square " + ((row+col)%2 ? "dark" : "light");
+        const coordinate = String.fromCharCode(97+col) + (8-row);
+        square.setAttribute("aria-label", coordinate + (piece ? ", taş var" : ""));
+        if (checkedKing && checkedKing.row===row && checkedKing.col===col) square.classList.add("in-check");
+        if (lastMove && (coordinate===lastMove.slice(0,2) || coordinate===lastMove.slice(2,4))) square.classList.add("last-move");
         if (selected && selected.row===row && selected.col===col) square.classList.add("selected");
         if (selectedMoves.some(move => move.row===row && move.col===col)) square.classList.add(piece ? "can-capture" : "can-move");
         if (piece) { square.textContent = pieceSymbols[piece]; square.classList.add(piece[0]==="w" ? "piece-white" : "piece-black"); }
@@ -249,7 +329,13 @@
       }
       document.querySelector("#status").textContent = statusText();
       const profile = document.querySelector("#opponent");
-      profile.innerHTML = `<img src="${selectedBot.image}" alt=""><div><strong>${selectedBot.name}</strong><span>${selectedBot.elo} Elo · bilgisayar rakibi</span></div>`;
+      profile.innerHTML = '<img src="' + selectedBot.image + '" alt=""><div><strong>' + selectedBot.name + '</strong><span>' + selectedBot.elo + ' Elo · bilgisayar rakibi</span></div>';
+      updateMoveList(); updateMaterialBar();
+      const ended = !hasLegalMove(game), result = document.querySelector("#resultOverlay");
+      if (ended && document.querySelector("#analysisOverlay").hidden) {
+        document.querySelector("#resultTitle").textContent = kingInCheck(game.board,game.turn) ? "Şah mat!" : "Pat!";
+        document.querySelector("#resultText").textContent = statusText(); result.hidden = false;
+      } else if (!ended) result.hidden = true;
     }
 
     function clickSquare(row,col) {
@@ -264,27 +350,122 @@
       draw();
     }
 
-    function playTick() {
+    function playWhiteMove() {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return;
-        const context = new AudioContextClass(), oscillator = context.createOscillator(), gain = context.createGain();
-        oscillator.type = "sine"; oscillator.frequency.value = 620;
-        gain.gain.setValueAtTime(0.045, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.07);
-        oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + 0.07);
-        oscillator.onended = () => context.close();
+        const context = new AudioContextClass();
+        [[740,0],[988,.075]].forEach(([frequency,delay]) => {
+          const oscillator = context.createOscillator(), gain = context.createGain(), start = context.currentTime + delay;
+          oscillator.type = "sine"; oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.0001,start); gain.gain.exponentialRampToValueAtTime(.055,start+.012); gain.gain.exponentialRampToValueAtTime(.0001,start+.19);
+          oscillator.connect(gain); gain.connect(context.destination); oscillator.start(start); oscillator.stop(start+.2);
+        });
+        window.setTimeout(() => { if (context.state !== "closed") context.close(); }, 320);
       } catch (_) { /* Ses desteklenmiyorsa oyun sessizce devam eder. */ }
+    }
+
+    function sayMiguel() {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance("Miguel");
+        utterance.lang = "es-ES"; utterance.rate = 1.55; utterance.pitch = 1.15; utterance.volume = .6;
+        const spanishVoice = window.speechSynthesis.getVoices().find(voice => /^es(-|_)/i.test(voice.lang));
+        if (spanishVoice) utterance.voice = spanishVoice;
+        window.speechSynthesis.speak(utterance);
+      } catch (_) { /* Konuşma sesi desteklenmiyorsa oyun sessizce devam eder. */ }
+    }
+
+    function pieceCanBeCaptured(state,row,col,color) {
+      if (!state.board[row][col]) return false;
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+        const piece=state.board[r][c];
+        if (piece && piece[0]!==color && legalMoves(state,r,c).some(move=>move.row===row && move.col===col)) return true;
+      }
+      return false;
     }
 
     function makeMove(row,col,move) {
       const movedPiece = game.board[row][col];
-      moveHistory.push(`${String.fromCharCode(97+col)}${8-row}${String.fromCharCode(97+move.col)}${8-move.row}${movedPiece[1]==="p" && (move.row===0 || move.row===7) ? "q" : ""}`);
-      game = playOnCopy(game,row,col,move); selected=null; selectedMoves=[]; robotThinking=false; draw();
-      if (movedPiece[0] === "b") playTick();
+      let capturedPiece = game.board[move.row][move.col];
+      if (!capturedPiece && movedPiece[1]==="p" && move.col!==col && game.enPassant) capturedPiece = "wp";
+      const from = String.fromCharCode(97+col) + (8-row), to = String.fromCharCode(97+move.col) + (8-move.row);
+      moveHistory.push(from + to + (movedPiece[1]==="p" && (move.row===0 || move.row===7) ? "q" : ""));
+      game = playOnCopy(game,row,col,move);
+      const givesCheck = kingInCheck(game.board,game.turn), mate = givesCheck && !hasLegalMove(game);
+      moveRecords.push({piece:movedPiece[1],color:movedPiece[0],captured:capturedPiece ? capturedPiece[1] : null,hanging:pieceCanBeCaptured(game,move.row,move.col,movedPiece[0]),mate});
+      selected=null; selectedMoves=[]; robotThinking=false; draw();
+      if (movedPiece[0] === "b") sayMiguel(); else playWhiteMove();
       if (game.turn !== playerColor && hasLegalMove(game)) {
         robotThinking = true; draw(); window.setTimeout(robotMove, 420);
       }
+    }
+
+    function engineScore(line) {
+      const match=line.match(/\bscore (cp|mate) (-?\d+)/);
+      if (!match) return null;
+      const value=Number(match[2]);
+      return match[1]==="mate" ? Math.sign(value)*(20000-Math.min(99,Math.abs(value))*100) : value;
+    }
+
+    function analysisMoveLabel(index,uci) {
+      const move=uci.slice(0,2)+"–"+uci.slice(2,4);
+      return (Math.floor(index/2)+1)+"."+(index%2 ? "…" : "")+" "+move;
+    }
+
+    function classifyMove(index,loss,bestScore,playedScore) {
+      const record=moveRecords[index] || {};
+      if (record.mate) return {mark:"#",grade:"Mat"};
+      if (loss===null || bestScore===null || playedScore===null) return {mark:"—",grade:"Analiz yok"};
+      if (loss<=22 && record.hanging) return {mark:"!!",grade:"Parlak fedâ"};
+      if (loss<=18) return {mark:"!",grade:"En iyi hamle"};
+      if (loss<=55) return {mark:"!",grade:"Çok iyi"};
+      if (loss<=120) return {mark:"",grade:"İyi"};
+      if (loss<=250) return {mark:"?!",grade:"Şüpheli"};
+      if (loss<=500) return {mark:"?",grade:"Hata"};
+      return {mark:"??",grade:"Büyük hata"};
+    }
+
+    function addAnalysisRow(index,bestScore,playedScore) {
+      const list=document.querySelector("#analysisList"), row=document.createElement("div"), move=document.createElement("span"), mark=document.createElement("span"), grade=document.createElement("span");
+      const loss=bestScore===null || playedScore===null ? null : Math.max(0,bestScore-playedScore), result=classifyMove(index,loss,bestScore,playedScore);
+      row.className="analysis-row"; move.textContent=analysisMoveLabel(index,moveHistory[index]); mark.className="analysis-mark"; mark.textContent=result.mark; grade.className="analysis-grade"; grade.textContent=result.grade;
+      row.append(move,mark,grade); list.append(row); list.scrollTop=list.scrollHeight;
+    }
+
+    function startAnalysis() {
+      if (analysisWorker) analysisWorker.terminate();
+      const summary=document.querySelector("#analysisSummary"), list=document.querySelector("#analysisList");
+      list.replaceChildren();
+      if (!moveHistory.length) { summary.textContent="Bu maçta analiz edilecek hamle yok."; return; }
+      try { analysisWorker=new Worker("stockfish.js"); }
+      catch (_) { summary.textContent="Analiz motoru bu tarayıcıda başlatılamadı."; return; }
+      analysisState={index:0,phase:"ready",score:null,best:null};
+      const worker=analysisWorker;
+      const searchCurrent=()=>{
+        if (worker!==analysisWorker || !analysisState) return;
+        if (analysisState.index>=moveHistory.length) {
+          summary.textContent="Analiz tamamlandı. İşaretler Stockfish’in kısa tarayıcı analizine dayanır.";
+          worker.terminate(); analysisWorker=null; analysisState=null; return;
+        }
+        const state=analysisState, prefix=moveHistory.slice(0,state.index).join(" "), position="position startpos"+(prefix ? " moves "+prefix : "");
+        state.score=null; worker.postMessage(position);
+        worker.postMessage(state.phase==="best" ? "go depth 4" : "go depth 4 searchmoves "+moveHistory[state.index]);
+        summary.textContent="Hamleler inceleniyor: "+(state.index+1)+"/"+moveHistory.length;
+      };
+      worker.onmessage=event=>{
+        if (worker!==analysisWorker || !analysisState) return;
+        const line=String(event.data).trim(), state=analysisState;
+        if (line==="uciok") { worker.postMessage("setoption name UCI_LimitStrength value false"); worker.postMessage("setoption name Skill Level value 20"); worker.postMessage("isready"); return; }
+        if (line==="readyok") { state.phase="best"; searchCurrent(); return; }
+        if (line.startsWith("info ")) { const score=engineScore(line); if (score!==null) state.score=score; return; }
+        if (!line.startsWith("bestmove ")) return;
+        if (state.phase==="best") { state.best=state.score; state.phase="played"; searchCurrent(); }
+        else { addAnalysisRow(state.index,state.best,state.score); state.index++; state.phase="best"; searchCurrent(); }
+      };
+      worker.onerror=()=>{ if (worker===analysisWorker) { summary.textContent="Analiz motoru durdu. Sayfayı yenileyip yeniden deneyebilirsin."; worker.terminate(); analysisWorker=null; analysisState=null; } };
+      worker.postMessage("uci");
     }
 
     function robotMove() {
@@ -338,6 +519,10 @@
     }));
 
     document.querySelector("#reset").addEventListener("click", newGame);
+    document.querySelector("#playAgain").addEventListener("click", newGame);
+    document.querySelector("#analysisAgain").addEventListener("click", newGame);
+    document.querySelector("#showAnalysis").addEventListener("click", () => { document.querySelector("#resultOverlay").hidden=true; document.querySelector("#analysisOverlay").hidden=false; startAnalysis(); });
+    document.querySelector("#backToResult").addEventListener("click", () => { document.querySelector("#analysisOverlay").hidden=true; document.querySelector("#resultOverlay").hidden=false; });
     loadEngine();
     newGame();
   </script>
