@@ -215,7 +215,7 @@
       const side = game.turn === "w" ? "Beyaz" : "Siyah", check = kingInCheck(game.board, game.turn);
       if (!hasLegalMove(game)) return check ? `Şah mat! ${side === "Beyaz" ? "Siyah" : "Beyaz"} kazandı.` : "Pat! Oyun berabere.";
       if (robotThinking) return `${selectedBot.name} düşünüyor…`;
-      return `${side === playerColor ? "Sen" : selectedBot.name} (${side}) oynuyor${check ? " — şah çekildi!" : ""}${selected ? " — hedef kareyi seç" : "."}`;
+      return `${game.turn === playerColor ? "Sen" : selectedBot.name} (${side}) oynuyor${check ? " — şah çekildi!" : ""}${selected ? " — hedef kareyi seç" : "."}`;
     }
 
     function draw() {
