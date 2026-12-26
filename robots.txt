@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yagizoner45.github.io/baldichess/sitemap.xml
