@@ -79,7 +79,7 @@
       <div id="status" role="status" aria-live="polite"></div>
       <button class="action" id="reset">Yeniden başla</button>
       <p class="hint">Siyah taşlarla yapılan her hamlede kısa bir tık sesi çıkar.</p>
-      <p class="hint">Baldi’nin 1945 ayarı Stockfish Elo sınırını kullanır. Stockfish’in alt sınırı 1320 olduğundan 500 ve 1300 botları yaklaşık seviyelerdir.</p>
+      <p class="hint">Botların Elo değerleri yaklaşık seviyelerdir; Chess.com botlarıyla birebir aynı güçte olmayabilir. Daha düşük puanlı botlar daha sık hata yapar.</p>
     </section>
   </main>
   <script>
@@ -89,9 +89,9 @@
     };
     const backRank = ["r", "n", "b", "q", "k", "b", "n", "r"];
     const bots = {
-      cahil: { name: "Cahil Oğlu Cahiller", elo: 500, image: "cahiloglu.jpeg" },
-      baldi: { name: "Baldi", elo: 1945, image: "baldi.jpeg" },
-      tarihci: { name: "Tarihçi Agalar", elo: 1300, image: "tarihci-agalar.jpeg" }
+      cahil: { name: "Cahil Oğlu Cahiller", elo: 500, engineElo: 1320, thinkMs: 0, randomMoveChance: 0.3, image: "cahiloglu.jpeg" },
+      baldi: { name: "Baldi", elo: 1945, engineElo: 1700, thinkMs: 400, randomMoveChance: 0.02, image: "baldi.jpeg" },
+      tarihci: { name: "Tarihçi Agalar", elo: 1300, engineElo: 1320, thinkMs: 180, randomMoveChance: 0.06, image: "tarihci-agalar.jpeg" }
     };
     let game;
     let selected = null;
@@ -214,6 +214,15 @@
       return false;
     }
 
+    function allLegalMoves(state) {
+      const moves = [];
+      for (let row=0;row<8;row++) for(let col=0;col<8;col++) {
+        if (!state.board[row][col] || state.board[row][col][0] !== state.turn) continue;
+        for (const move of legalMoves(state,row,col)) moves.push({ row, col, move });
+      }
+      return moves;
+    }
+
     function statusText() {
       const side = game.turn === "w" ? "Beyaz" : "Siyah", check = kingInCheck(game.board, game.turn);
       if (!hasLegalMove(game)) return check ? `Şah mat! ${side === "Beyaz" ? "Siyah" : "Beyaz"} kazandı.` : "Pat! Oyun berabere.";
@@ -279,16 +288,16 @@
         robotThinking=false; document.querySelector("#status").textContent="Satranç motoru yüklenemedi. Siteyi siteyi-ac.bat dosyasıyla aç."; return;
       }
       robotThinking=true; draw();
-      if (selectedBot.elo >= 1320) {
-        engine.postMessage("setoption name UCI_LimitStrength value true");
-        engine.postMessage(`setoption name UCI_Elo value ${selectedBot.elo}`);
-        engine.postMessage("setoption name Skill Level value 20");
-      } else {
-        engine.postMessage("setoption name UCI_LimitStrength value false");
-        engine.postMessage("setoption name Skill Level value 0");
+      if (Math.random() < selectedBot.randomMoveChance) {
+        const choices = allLegalMoves(game);
+        const choice = choices[Math.floor(Math.random() * choices.length)];
+        if (choice) { makeMove(choice.row,choice.col,choice.move); return; }
       }
+      engine.postMessage("setoption name UCI_LimitStrength value true");
+      engine.postMessage(`setoption name UCI_Elo value ${selectedBot.engineElo}`);
+      engine.postMessage("setoption name Skill Level value 20");
       engine.postMessage(`position startpos${moveHistory.length ? " moves " + moveHistory.join(" ") : ""}`);
-      engine.postMessage(selectedBot.elo === 500 ? "go depth 1" : "go movetime 1200");
+      engine.postMessage(selectedBot.thinkMs ? `go movetime ${selectedBot.thinkMs}` : "go depth 1");
     }
 
     function loadEngine() {
