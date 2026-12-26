@@ -83,7 +83,10 @@
     </section>
   </main>
   <script>
-    const pieceSymbols = { r: "♜", n: "♞", b: "♝", q: "♛", k: "♚", p: "♟" };
+    const pieceSymbols = {
+      wr: "♖", wn: "♘", wb: "♗", wq: "♕", wk: "♔", wp: "♙",
+      br: "♜", bn: "♞", bb: "♝", bq: "♛", bk: "♚", bp: "♟"
+    };
     const backRank = ["r", "n", "b", "q", "k", "b", "n", "r"];
     const bots = {
       cahil: { name: "Cahil Oğlu Cahiller", elo: 500, image: "cahiloglu.jpeg" },
@@ -226,7 +229,7 @@
         square.setAttribute("aria-label", `${String.fromCharCode(97+col)}${8-row}${piece ? ", taş var" : ""}`);
         if (selected && selected.row===row && selected.col===col) square.classList.add("selected");
         if (selectedMoves.some(move => move.row===row && move.col===col)) square.classList.add(piece ? "can-capture" : "can-move");
-        if (piece) { square.textContent = pieceSymbols[piece[1]]; square.classList.add(piece[0]==="w" ? "piece-white" : "piece-black"); }
+        if (piece) { square.textContent = pieceSymbols[piece]; square.classList.add(piece[0]==="w" ? "piece-white" : "piece-black"); }
         square.addEventListener("click", () => clickSquare(row,col)); root.append(square);
       }
       document.querySelector("#status").textContent = statusText();
