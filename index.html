@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BaldiChess</title>
+  <meta name="description" content="BaldiChess'te satranç oyna. Baldi, Tarihçi Agalar veya Cahil Oğlu Cahiller botlarından birini seç.">
+  <meta property="og:title" content="BaldiChess">
+  <meta property="og:description" content="Üç farklı botla satranç oyna.">
+  <style>
+    :root { color-scheme: light; font-family: system-ui, Segoe UI, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #f1eee7; color: #20231f; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 1120px); display: grid; grid-template-columns: 205px minmax(300px, 1fr) 205px; gap: 22px; align-items: center; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.7rem); margin: 0 0 8px; letter-spacing: -.04em; }
+    p { line-height: 1.55; color: #555b54; }
+    .board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); aspect-ratio: 1 / 1; border: 8px solid #333c35; border-radius: 8px; overflow: hidden; box-shadow: 0 16px 36px #17201622; }
+    .square { border: 0; padding: 0; aspect-ratio: 1 / 1; display: grid; place-items: center; font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", serif; font-size: clamp(1.5rem, 6vw, 3.5rem); cursor: pointer; position: relative; }
+    .light { background: #eee5d2; } .dark { background: #789276; }
+    .square.selected { box-shadow: inset 0 0 0 5px #e8c547; z-index: 1; }
+    .square.can-move::after { content: ""; width: 25%; aspect-ratio: 1; border-radius: 50%; background: #203f2f88; position: absolute; }
+    .square.can-capture::after { content: ""; position: absolute; inset: 4px; border: 5px solid #a43d3588; border-radius: 50%; }
+    .square:focus-visible { outline: 3px solid #cb4a37; outline-offset: -3px; z-index: 2; }
+    .piece-white { color: #fffdf4; text-shadow: 0 2px 2px #25251f, 0 0 2px #25251f; }
+    .piece-black { color: #252a26; text-shadow: 0 1px 1px #ffffff88; }
+    .panel { background: #fffdf9; border: 1px solid #e1ddd3; border-radius: 14px; padding: 22px; box-shadow: 0 8px 24px #1720160d; }
+    .bot-list { display: grid; gap: 10px; }
+    .bot-card { width: 100%; padding: 9px; display: flex; align-items: center; gap: 10px; text-align: left; border: 2px solid #dedbd2; background: #fffdf9; border-radius: 11px; cursor: pointer; color: inherit; font: inherit; }
+    .bot-card.active { border-color: #344d3a; box-shadow: 0 0 0 2px #344d3a22; }
+    .bot-card img { width: 62px; height: 68px; flex: 0 0 62px; object-fit: cover; object-position: center 28%; border-radius: 7px; }
+    .bot-name { display: block; font-size: .92rem; font-weight: 750; line-height: 1.2; }
+    .bot-elo { display: block; color: #687067; font-size: .82rem; margin-top: 4px; }
+    .opponent { min-height: 62px; display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 12px; background: #fffdf9; border: 1px solid #e1ddd3; border-radius: 10px; }
+    .opponent img { width: 42px; height: 44px; object-fit: cover; object-position: center 28%; border-radius: 6px; }
+    .opponent strong,.opponent span { display: block; }
+    .opponent span { color: #687067; font-size: .85rem; }
+    #status { font-weight: 700; margin: 12px 0 18px; color: #314b38; min-height: 1.5em; }
+    button.action { border: 0; border-radius: 8px; padding: 11px 15px; color: white; background: #344d3a; font: inherit; font-weight: 650; cursor: pointer; }
+    button.action:hover { background: #243a2a; }
+    .side-choice { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    button.side { flex: 1; border: 1px solid #c8cec5; border-radius: 8px; padding: 9px 6px; background: #f5f4ef; color: #344d3a; font: inherit; font-weight: 650; cursor: pointer; }
+    button.side.active { background: #344d3a; color: white; border-color: #344d3a; }
+    .hint { font-size: .92rem; border-top: 1px solid #e7e3da; padding-top: 14px; margin-top: 18px; }
+    .level { margin: 20px 0 8px; }
+    .level-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-weight: 700; }
+    #ratingValue { color: #314b38; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: #344d3a; margin: 16px 0 0; cursor: pointer; }
+    .scale { height: 32px; position: relative; color: #687067; font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .scale-mark { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; color: #a14436; font-weight: 700; }
+    .scale-mark::before { content: ""; display: block; height: 7px; width: 2px; background: #a14436; margin: 0 auto 2px; }
+    .scale-end { position: absolute; top: 19px; }.scale-end.start { left: 0; }.scale-end.end { right: 0; }
+    @media (max-width: 850px) { main { grid-template-columns: 1fr 1fr; max-width: 760px; gap: 16px; } .play-area { grid-column: 1 / -1; grid-row: 1; } .bot-list { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { main { grid-template-columns: 1fr; max-width: 500px; } .play-area { grid-column: auto; grid-row: auto; } .bot-list { grid-template-columns: repeat(3, 1fr); } .bot-card { display: block; padding: 7px; } .bot-card img { width: 100%; height: 75px; } .panel { padding: 18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <section aria-label="Rakip bot seçimi">
+      <h2 style="font-size:1.1rem;margin:0 0 10px">Rakibini seç</h2>
+      <div class="bot-list" id="botList">
+        <button class="bot-card" type="button" data-bot="cahil"><img src="cahiloglu.jpeg" alt="Cahil Oğlu Cahiller botu"><span><span class="bot-name">Cahil Oğlu Cahiller</span><span class="bot-elo">500 Elo</span></span></button>
+        <button class="bot-card active" type="button" data-bot="baldi"><img src="baldi.jpeg" alt="Baldi botu"><span><span class="bot-name">Baldi</span><span class="bot-elo">1945 Elo</span></span></button>
+        <button class="bot-card" type="button" data-bot="tarihci"><img src="tarihci-agalar.jpeg" alt="Tarihçi Agalar botu"><span><span class="bot-name">Tarihçi Agalar</span><span class="bot-elo">1300 Elo</span></span></button>
+      </div>
+    </section>
+    <section class="play-area" aria-label="Satranç tahtası">
+      <div class="opponent" id="opponent"></div>
+      <div class="board" id="board"></div>
+    </section>
+    <section class="panel">
+      <h1>BaldiChess</h1>
+      <p>Rakibini seç, rengini belirle, sonra taşına ve hedef kareye tıkla.</p>
+      <p><strong>Sen hangi renkte oynayacaksın?</strong></p>
+      <div class="side-choice" role="group" aria-label="Taş rengini seç">
+        <button class="side active" type="button" data-color="w">Beyaz</button>
+        <button class="side" type="button" data-color="random">Rastgele</button>
+        <button class="side" type="button" data-color="b">Siyah</button>
+      </div>
+      <div id="status" role="status" aria-live="polite"></div>
+      <button class="action" id="reset">Yeniden başla</button>
+      <p class="hint">Siyah taşlarla yapılan her hamlede kısa bir tık sesi çıkar.</p>
+      <p class="hint">Baldi’nin 1945 ayarı Stockfish Elo sınırını kullanır. Stockfish’in alt sınırı 1320 olduğundan 500 ve 1300 botları yaklaşık seviyelerdir.</p>
+    </section>
+  </main>
+  <script>
+    const pieceSymbols = { r: "♜", n: "♞", b: "♝", q: "♛", k: "♚", p: "♟" };
+    const backRank = ["r", "n", "b", "q", "k", "b", "n", "r"];
+    const bots = {
+      cahil: { name: "Cahil Oğlu Cahiller", elo: 500, image: "cahiloglu.jpeg" },
+      baldi: { name: "Baldi", elo: 1945, image: "baldi.jpeg" },
+      tarihci: { name: "Tarihçi Agalar", elo: 1300, image: "tarihci-agalar.jpeg" }
+    };
+    let game;
+    let selected = null;
+    let selectedMoves = [];
+    let playerColor = "w";
+    let robotThinking = false;
+    let selectedBot = bots.baldi;
+    let moveHistory = [];
+    let engine = null;
+    let engineReady = false;
+
+    function newGame() {
+      const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let col = 0; col < 8; col++) {
+        board[0][col] = "b" + backRank[col]; board[1][col] = "bp";
+        board[6][col] = "wp"; board[7][col] = "w" + backRank[col];
+      }
+      game = { board, turn: "w", castling: { wK: true, wQ: true, bK: true, bQ: true }, enPassant: null };
+      selected = null; selectedMoves = []; robotThinking = false; moveHistory = []; draw();
+      if (game.turn !== playerColor) window.setTimeout(robotMove, 350);
+    }
+
+    function inside(row, col) { return row >= 0 && row < 8 && col >= 0 && col < 8; }
+    function colorOf(piece) { return piece ? piece[0] : null; }
+    function addIfFreeOrEnemy(moves, board, color, row, col) {
+      if (!inside(row, col)) return false;
+      const target = board[row][col];
+      if (!target) { moves.push({ row, col }); return true; }
+      if (colorOf(target) !== color) moves.push({ row, col });
+      return false;
+    }
+
+    function attacked(board, row, col, byColor) {
+      const pawnRow = row + (byColor === "w" ? 1 : -1);
+      for (const dc of [-1, 1]) if (inside(pawnRow, col + dc) && board[pawnRow][col + dc] === byColor + "p") return true;
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])
+        if (inside(row + dr, col + dc) && board[row + dr][col + dc] === byColor + "n") return true;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++)
+        if ((dr || dc) && inside(row + dr, col + dc) && board[row + dr][col + dc] === byColor + "k") return true;
+      for (const [dr, dc, types] of [[-1,0,"rq"],[1,0,"rq"],[0,-1,"rq"],[0,1,"rq"],[-1,-1,"bq"],[-1,1,"bq"],[1,-1,"bq"],[1,1,"bq"]]) {
+        let r = row + dr, c = col + dc;
+        while (inside(r,c)) {
+          const piece = board[r][c];
+          if (piece) { if (piece[0] === byColor && types.includes(piece[1])) return true; break; }
+          r += dr; c += dc;
+        }
+      }
+      return false;
+    }
+
+    function kingInCheck(board, color) {
+      for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++)
+        if (board[row][col] === color + "k") return attacked(board, row, col, color === "w" ? "b" : "w");
+      return true;
+    }
+
+    function pseudoMoves(state, row, col) {
+      const { board, castling, enPassant } = state;
+      const piece = board[row][col]; if (!piece) return [];
+      const color = piece[0], type = piece[1], moves = [];
+      if (type === "p") {
+        const dir = color === "w" ? -1 : 1, start = color === "w" ? 6 : 1;
+        if (inside(row + dir, col) && !board[row + dir][col]) {
+          moves.push({ row: row + dir, col });
+          if (row === start && !board[row + 2 * dir][col]) moves.push({ row: row + 2 * dir, col, doublePawn: true });
+        }
+        for (const dc of [-1, 1]) {
+          const r = row + dir, c = col + dc;
+          if (!inside(r,c)) continue;
+          if (board[r][c] && colorOf(board[r][c]) !== color) moves.push({ row: r, col: c });
+          else if (enPassant && enPassant.row === r && enPassant.col === c) moves.push({ row: r, col: c, enPassant: true });
+        }
+      } else if (type === "n") {
+        for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) addIfFreeOrEnemy(moves, board, color, row+dr, col+dc);
+      } else if (["b", "r", "q"].includes(type)) {
+        const dirs = [];
+        if (type !== "b") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (type !== "r") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        for (const [dr,dc] of dirs) { let r=row+dr,c=col+dc; while(addIfFreeOrEnemy(moves,board,color,r,c)){r+=dr;c+=dc;} }
+      } else if (type === "k") {
+        for (let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr||dc) addIfFreeOrEnemy(moves,board,color,row+dr,col+dc);
+        const homeRow = color === "w" ? 7 : 0, enemy = color === "w" ? "b" : "w";
+        if (row === homeRow && col === 4 && !attacked(board, homeRow, 4, enemy)) {
+          if (castling[color+"K"] && board[homeRow][7] === color+"r" && !board[homeRow][5] && !board[homeRow][6] && !attacked(board,homeRow,5,enemy) && !attacked(board,homeRow,6,enemy)) moves.push({ row: homeRow, col: 6, castle: "K" });
+          if (castling[color+"Q"] && board[homeRow][0] === color+"r" && !board[homeRow][1] && !board[homeRow][2] && !board[homeRow][3] && !attacked(board,homeRow,3,enemy) && !attacked(board,homeRow,2,enemy)) moves.push({ row: homeRow, col: 2, castle: "Q" });
+        }
+      }
+      return moves;
+    }
+
+    function playOnCopy(state, fromRow, fromCol, move) {
+      const board = state.board.map(line => line.slice());
+      const castling = { ...state.castling }, piece = board[fromRow][fromCol], color = piece[0];
+      board[fromRow][fromCol] = null;
+      if (move.enPassant) board[fromRow][move.col] = null;
+      board[move.row][move.col] = piece[1] === "p" && (move.row === 0 || move.row === 7) ? color + "q" : piece;
+      if (move.castle) { const rookFrom = move.castle === "K" ? 7 : 0, rookTo = move.castle === "K" ? 5 : 3; board[move.row][rookTo] = board[move.row][rookFrom]; board[move.row][rookFrom] = null; }
+      if (piece[1] === "k") { castling[color+"K"] = false; castling[color+"Q"] = false; }
+      if (piece[1] === "r") {
+        if (fromRow === 7 && fromCol === 0) castling.wQ = false;
+        if (fromRow === 7 && fromCol === 7) castling.wK = false;
+        if (fromRow === 0 && fromCol === 0) castling.bQ = false;
+        if (fromRow === 0 && fromCol === 7) castling.bK = false;
+      }
+      const captured = state.board[move.row][move.col];
+      if (captured === "wr" && move.row === 7) { if(move.col===0) castling.wQ=false; if(move.col===7) castling.wK=false; }
+      if (captured === "br" && move.row === 0) { if(move.col===0) castling.bQ=false; if(move.col===7) castling.bK=false; }
+      const enPassant = move.doublePawn ? { row: (fromRow + move.row) / 2, col: fromCol } : null;
+      return { board, castling, enPassant, turn: color === "w" ? "b" : "w" };
+    }
+
+    function legalMoves(state, row, col) {
+      const piece = state.board[row][col]; if (!piece) return [];
+      return pseudoMoves(state,row,col).filter(move => !kingInCheck(playOnCopy(state,row,col,move).board,piece[0]));
+    }
+
+    function hasLegalMove(state) {
+      for (let row=0;row<8;row++) for(let col=0;col<8;col++)
+        if (state.board[row][col] && state.board[row][col][0] === state.turn && legalMoves(state,row,col).length) return true;
+      return false;
+    }
+
+    function statusText() {
+      const side = game.turn === "w" ? "Beyaz" : "Siyah", check = kingInCheck(game.board, game.turn);
+      if (!hasLegalMove(game)) return check ? `Şah mat! ${side === "Beyaz" ? "Siyah" : "Beyaz"} kazandı.` : "Pat! Oyun berabere.";
+      if (robotThinking) return `${selectedBot.name} düşünüyor…`;
+      return `${side === playerColor ? "Sen" : selectedBot.name} (${side}) oynuyor${check ? " — şah çekildi!" : ""}${selected ? " — hedef kareyi seç" : "."}`;
+    }
+
+    function draw() {
+      const root = document.querySelector("#board"); root.replaceChildren();
+      for (let row=0;row<8;row++) for(let col=0;col<8;col++) {
+        const square = document.createElement("button"), piece = game.board[row][col];
+        square.className = `square ${(row+col)%2 ? "dark" : "light"}`;
+        square.setAttribute("aria-label", `${String.fromCharCode(97+col)}${8-row}${piece ? ", taş var" : ""}`);
+        if (selected && selected.row===row && selected.col===col) square.classList.add("selected");
+        if (selectedMoves.some(move => move.row===row && move.col===col)) square.classList.add(piece ? "can-capture" : "can-move");
+        if (piece) { square.textContent = pieceSymbols[piece[1]]; square.classList.add(piece[0]==="w" ? "piece-white" : "piece-black"); }
+        square.addEventListener("click", () => clickSquare(row,col)); root.append(square);
+      }
+      document.querySelector("#status").textContent = statusText();
+      const profile = document.querySelector("#opponent");
+      profile.innerHTML = `<img src="${selectedBot.image}" alt=""><div><strong>${selectedBot.name}</strong><span>${selectedBot.elo} Elo · bilgisayar rakibi</span></div>`;
+    }
+
+    function clickSquare(row,col) {
+      if (game.turn !== playerColor || robotThinking || !hasLegalMove(game)) return;
+      const piece = game.board[row][col];
+      if (selected) {
+        const move = selectedMoves.find(item => item.row===row && item.col===col);
+        if (move) { makeMove(selected.row,selected.col,move); return; }
+      }
+      if (piece && piece[0]===game.turn) { selected={row,col}; selectedMoves=legalMoves(game,row,col); }
+      else { selected=null; selectedMoves=[]; }
+      draw();
+    }
+
+    function playTick() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const context = new AudioContextClass(), oscillator = context.createOscillator(), gain = context.createGain();
+        oscillator.type = "sine"; oscillator.frequency.value = 620;
+        gain.gain.setValueAtTime(0.045, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.07);
+        oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + 0.07);
+        oscillator.onended = () => context.close();
+      } catch (_) { /* Ses desteklenmiyorsa oyun sessizce devam eder. */ }
+    }
+
+    function makeMove(row,col,move) {
+      const movedPiece = game.board[row][col];
+      moveHistory.push(`${String.fromCharCode(97+col)}${8-row}${String.fromCharCode(97+move.col)}${8-move.row}${movedPiece[1]==="p" && (move.row===0 || move.row===7) ? "q" : ""}`);
+      game = playOnCopy(game,row,col,move); selected=null; selectedMoves=[]; robotThinking=false; draw();
+      if (movedPiece[0] === "b") playTick();
+      if (game.turn !== playerColor && hasLegalMove(game)) {
+        robotThinking = true; draw(); window.setTimeout(robotMove, 420);
+      }
+    }
+
+    function robotMove() {
+      if (game.turn === playerColor) { robotThinking=false; draw(); return; }
+      if (!engineReady || !engine) {
+        if (engine) { robotThinking=true; draw(); window.setTimeout(robotMove,350); return; }
+        robotThinking=false; document.querySelector("#status").textContent="Satranç motoru yüklenemedi. Siteyi siteyi-ac.bat dosyasıyla aç."; return;
+      }
+      robotThinking=true; draw();
+      if (selectedBot.elo >= 1320) {
+        engine.postMessage("setoption name UCI_LimitStrength value true");
+        engine.postMessage(`setoption name UCI_Elo value ${selectedBot.elo}`);
+        engine.postMessage("setoption name Skill Level value 20");
+      } else {
+        engine.postMessage("setoption name UCI_LimitStrength value false");
+        engine.postMessage("setoption name Skill Level value 0");
+      }
+      engine.postMessage(`position startpos${moveHistory.length ? " moves " + moveHistory.join(" ") : ""}`);
+      engine.postMessage(selectedBot.elo === 500 ? "go depth 1" : "go movetime 1200");
+    }
+
+    function loadEngine() {
+      try {
+        engine = new Worker("stockfish.js");
+        engine.onmessage = event => {
+          const line = String(event.data).trim();
+          if (line === "uciok") { engine.postMessage("isready"); return; }
+          if (line === "readyok") { engineReady=true; return; }
+          if (!line.startsWith("bestmove ")) return;
+          const uci = line.split(/\s+/)[1];
+          if (!uci || uci === "(none)" || uci === "0000") { robotThinking=false; draw(); return; }
+          const fromCol=uci.charCodeAt(0)-97, fromRow=8-Number(uci[1]), toCol=uci.charCodeAt(2)-97, toRow=8-Number(uci[3]);
+          const move=legalMoves(game,fromRow,fromCol).find(item=>item.col===toCol && item.row===toRow);
+          if (move) makeMove(fromRow,fromCol,move); else { robotThinking=false; draw(); }
+        };
+        engine.onerror = () => { engineReady=false; engine=null; robotThinking=false; document.querySelector("#status").textContent="Satranç motoru yüklenemedi. Siteyi siteyi-ac.bat dosyasıyla aç."; };
+        engine.postMessage("uci");
+      } catch (_) { engineReady=false; }
+    }
+
+    document.querySelectorAll("button.side").forEach(button => button.addEventListener("click", () => {
+      playerColor = button.dataset.color === "random" ? (Math.random()<0.5 ? "w" : "b") : button.dataset.color;
+      document.querySelectorAll("button.side").forEach(item => item.classList.toggle("active",item===button));
+      newGame();
+    }));
+
+    document.querySelectorAll("button.bot-card").forEach(button => button.addEventListener("click", () => {
+      selectedBot = bots[button.dataset.bot];
+      document.querySelectorAll("button.bot-card").forEach(item => item.classList.toggle("active",item===button));
+      newGame();
+    }));
+
+    document.querySelector("#reset").addEventListener("click", newGame);
+    loadEngine();
+    newGame();
+  </script>
+</body>
+</html>
